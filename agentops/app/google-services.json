@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "730536607831",
+    "project_id": "massive-concept-454608-h2",
+    "storage_bucket": "massive-concept-454608-h2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:730536607831:android:e7775c46d904d576402312",
+        "android_client_info": {
+          "package_name": "com.aistudio.agentops.qvtzmk"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "730536607831-ep3ffk772jd24gvmeuncd2ajtkdcfmv9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.agentops.qvtzmk",
+            "certificate_hash": "763cf89650d8863657dae9c2ded204f516cf649d"
+          }
+        },
+        {
+          "client_id": "730536607831-4t5dtuv1cer9fkhsr4qoeusjl4bi0p7p.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBgP9mCp4ybgV58zmldGVV_yy0Kd3Z3eIY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "730536607831-4t5dtuv1cer9fkhsr4qoeusjl4bi0p7p.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

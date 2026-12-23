@@ -1,0 +1,6 @@
+{
+  "name": "AgentOps",
+  "description": "Enterprise Agentic AI Automation Platform with multi-agent orchestration, knowledge retrieval, analytics, and human-in-the-loop approvals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

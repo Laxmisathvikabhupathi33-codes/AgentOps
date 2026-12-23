@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "WorkflowRecord": {
+      "title": "WorkflowRecord",
+      "description": "Stateful multi-agent orchestration workflow run with checkpointed node progress, citations, and executive report.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "title": { "type": "string", "description": "Short workflow title" },
+        "prompt": { "type": "string", "description": "Original natural language enterprise request" },
+        "taskCategory": { "type": "string", "description": "Classified task category" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "RUNNING", "AWAITING_APPROVAL", "COMPLETED", "FAILED", "CANCELLED"],
+          "description": "Current workflow execution status"
+        },
+        "activeNode": { "type": "string", "description": "Currently executing or paused graph node" },
+        "selectedAgents": { "type": "array", "description": "Dynamically selected agent IDs" },
+        "completedNodes": { "type": "array", "description": "Completed graph nodes" },
+        "failedNodes": { "type": "array", "description": "Failed graph nodes" },
+        "planSummary": { "type": "string", "description": "Task planner subtask breakdown" },
+        "executiveReport": { "type": "string", "description": "Final executive summary and analysis report" },
+        "citations": { "type": "array", "description": "Supporting document chunk citations" },
+        "chartJson": { "type": "string", "description": "Serialized chart metrics from Data Analysis Agent" },
+        "errorMessage": { "type": "string", "description": "Failure reason if workflow failed" },
+        "tokenCount": { "type": "integer", "description": "Total tokens consumed across agents" },
+        "estimatedCostUsd": { "type": "number", "description": "Estimated model inference cost in USD" },
+        "durationMs": { "type": "integer", "description": "Execution duration in milliseconds" },
+        "qaVerified": { "type": "boolean", "description": "Whether Quality Assurance Agent verified the output" },
+        "qaScore": { "type": "integer", "description": "Quality Assurance score 0-100" },
+        "retryCount": { "type": "integer", "description": "Retry attempts count" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "title", "prompt", "taskCategory", "status", "activeNode", "createdAt", "updatedAt"]
+    },
+    "AgentLogRecord": {
+      "title": "AgentLogRecord",
+      "description": "Explainable execution trace for a specialized agent step within a workflow.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "workflowId": { "type": "string" },
+        "agentId": { "type": "string" },
+        "agentName": { "type": "string" },
+        "nodeName": { "type": "string" },
+        "status": { "type": "string", "enum": ["RUNNING", "COMPLETED", "FAILED", "PAUSED"] },
+        "summary": { "type": "string" },
+        "toolsUsed": { "type": "array" },
+        "citations": { "type": "array" },
+        "latencyMs": { "type": "integer" },
+        "tokensUsed": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "workflowId", "agentId", "agentName", "nodeName", "status", "summary", "createdAt"]
+    },
+    "KnowledgeDocument": {
+      "title": "KnowledgeDocument",
+      "description": "Enterprise document indexed for hybrid RAG retrieval.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "fileType": { "type": "string", "enum": ["PDF", "DOCX", "TXT", "CSV", "XLSX", "JSON"] },
+        "department": { "type": "string" },
+        "accessLevel": { "type": "string", "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL"] },
+        "contentHash": { "type": "string" },
+        "contentText": { "type": "string" },
+        "keywords": { "type": "array" },
+        "chunkCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PROCESSING", "INDEXED", "FAILED"] },
+        "sizeBytes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "fileType", "department", "accessLevel", "contentHash", "contentText", "status", "createdAt", "updatedAt"]
+    },
+    "ApprovalRequest": {
+      "title": "ApprovalRequest",
+      "description": "Human-in-the-loop authorization gate for sensitive external actions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "workflowId": { "type": "string" },
+        "toolName": { "type": "string" },
+        "requestingAgent": { "type": "string" },
+        "actionTitle": { "type": "string" },
+        "actionDetails": { "type": "string" },
+        "targetRecipient": { "type": "string" },
+        "riskLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "idempotencyKey": { "type": "string" },
+        "executionResult": { "type": "string" },
+        "decisionNote": { "type": "string" },
+        "executed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "workflowId", "toolName", "requestingAgent", "actionTitle", "actionDetails", "riskLevel", "status", "idempotencyKey", "executed", "createdAt", "updatedAt"]
+    },
+    "EvaluationRun": {
+      "title": "EvaluationRun",
+      "description": "Measured RAG and agent orchestration evaluation metrics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "datasetName": { "type": "string" },
+        "totalCases": { "type": "integer" },
+        "passedCases": { "type": "integer" },
+        "agentSelectionAccuracy": { "type": "number" },
+        "retrievalPrecision": { "type": "number" },
+        "retrievalRecall": { "type": "number" },
+        "faithfulnessScore": { "type": "number" },
+        "citationCorrectness": { "type": "number" },
+        "avgLatencyMs": { "type": "integer" },
+        "totalTokens": { "type": "integer" },
+        "summaryNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "datasetName", "totalCases", "passedCases", "createdAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User workspace preferences for Gemini models, RAG chunking, and governance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "preferredModel": { "type": "string" },
+        "chunkSize": { "type": "integer" },
+        "chunkOverlap": { "type": "integer" },
+        "requireApprovalForEmail": { "type": "boolean" },
+        "allowWebResearch": { "type": "boolean" },
+        "customInstructions": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "preferredModel", "chunkSize", "chunkOverlap", "requireApprovalForEmail", "allowWebResearch", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/workflows/{workflowId}": {
+      "schema": { "$ref": "#/entities/WorkflowRecord" },
+      "description": "User-scoped agentic workflow executions and checkpoints"
+    },
+    "/users/{userId}/agentLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AgentLogRecord" },
+      "description": "User-scoped agent execution trace logs"
+    },
+    "/users/{userId}/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/KnowledgeDocument" },
+      "description": "User-scoped enterprise knowledge base documents"
+    },
+    "/users/{userId}/approvals/{approvalId}": {
+      "schema": { "$ref": "#/entities/ApprovalRequest" },
+      "description": "User-scoped human-in-the-loop approval requests"
+    },
+    "/users/{userId}/evaluations/{evalId}": {
+      "schema": { "$ref": "#/entities/EvaluationRun" },
+      "description": "User-scoped RAG and agent evaluation benchmark runs"
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User-scoped AgentOps model and RAG configuration"
+    }
+  }
+}

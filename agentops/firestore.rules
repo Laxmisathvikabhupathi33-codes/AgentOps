@@ -1,0 +1,285 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(listVal, maxItems, maxItemLen) {
+      return listVal is list &&
+        listVal.size() <= maxItems &&
+        (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= maxItemLen));
+    }
+
+    function isValidWorkflow(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 4000 &&
+        data.taskCategory is string && data.taskCategory.size() >= 1 && data.taskCategory.size() <= 80 &&
+        data.status in ['PENDING', 'RUNNING', 'AWAITING_APPROVAL', 'COMPLETED', 'FAILED', 'CANCELLED'] &&
+        data.activeNode is string && data.activeNode.size() >= 1 && data.activeNode.size() <= 60 &&
+        (!('selectedAgents' in data) || isValidStringList(data.selectedAgents, 10, 80)) &&
+        (!('completedNodes' in data) || isValidStringList(data.completedNodes, 15, 80)) &&
+        (!('failedNodes' in data) || isValidStringList(data.failedNodes, 15, 80)) &&
+        (!('planSummary' in data) || (data.planSummary is string && data.planSummary.size() <= 4000)) &&
+        (!('executiveReport' in data) || (data.executiveReport is string && data.executiveReport.size() <= 20000)) &&
+        (!('citations' in data) || isValidStringList(data.citations, 25, 300)) &&
+        (!('chartJson' in data) || (data.chartJson is string && data.chartJson.size() <= 10000)) &&
+        (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 1500)) &&
+        (!('tokenCount' in data) || (data.tokenCount is int && data.tokenCount >= 0)) &&
+        (!('estimatedCostUsd' in data) || (data.estimatedCostUsd is number && data.estimatedCostUsd >= 0)) &&
+        (!('durationMs' in data) || (data.durationMs is int && data.durationMs >= 0)) &&
+        (!('qaVerified' in data) || data.qaVerified is bool) &&
+        (!('qaScore' in data) || (data.qaScore is int && data.qaScore >= 0 && data.qaScore <= 100)) &&
+        (!('retryCount' in data) || (data.retryCount is int && data.retryCount >= 0 && data.retryCount <= 5)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAgentLog(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.workflowId is string && data.workflowId.size() >= 1 && data.workflowId.size() <= 128 &&
+        data.agentId is string && data.agentId.size() >= 1 && data.agentId.size() <= 60 &&
+        data.agentName is string && data.agentName.size() >= 1 && data.agentName.size() <= 80 &&
+        data.nodeName is string && data.nodeName.size() >= 1 && data.nodeName.size() <= 60 &&
+        data.status in ['RUNNING', 'COMPLETED', 'FAILED', 'PAUSED'] &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 4000 &&
+        (!('toolsUsed' in data) || isValidStringList(data.toolsUsed, 10, 100)) &&
+        (!('citations' in data) || isValidStringList(data.citations, 10, 300)) &&
+        (!('latencyMs' in data) || (data.latencyMs is int && data.latencyMs >= 0)) &&
+        (!('tokensUsed' in data) || (data.tokensUsed is int && data.tokensUsed >= 0)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidKnowledgeDocument(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.fileType in ['PDF', 'DOCX', 'TXT', 'CSV', 'XLSX', 'JSON'] &&
+        data.department is string && data.department.size() >= 1 && data.department.size() <= 80 &&
+        data.accessLevel in ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL'] &&
+        data.contentHash is string && data.contentHash.size() >= 1 && data.contentHash.size() <= 128 &&
+        data.contentText is string && data.contentText.size() >= 1 && data.contentText.size() <= 50000 &&
+        (!('keywords' in data) || isValidStringList(data.keywords, 30, 80)) &&
+        (!('chunkCount' in data) || (data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 500)) &&
+        data.status in ['PROCESSING', 'INDEXED', 'FAILED'] &&
+        (!('sizeBytes' in data) || (data.sizeBytes is int && data.sizeBytes >= 0)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidApprovalRequest(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.workflowId is string && data.workflowId.size() >= 1 && data.workflowId.size() <= 128 &&
+        data.toolName is string && data.toolName.size() >= 1 && data.toolName.size() <= 80 &&
+        data.requestingAgent is string && data.requestingAgent.size() >= 1 && data.requestingAgent.size() <= 80 &&
+        data.actionTitle is string && data.actionTitle.size() >= 1 && data.actionTitle.size() <= 200 &&
+        data.actionDetails is string && data.actionDetails.size() >= 1 && data.actionDetails.size() <= 6000 &&
+        (!('targetRecipient' in data) || (data.targetRecipient is string && data.targetRecipient.size() <= 200)) &&
+        data.riskLevel in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+        data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+        data.idempotencyKey is string && data.idempotencyKey.size() >= 1 && data.idempotencyKey.size() <= 128 &&
+        (!('executionResult' in data) || (data.executionResult is string && data.executionResult.size() <= 2000)) &&
+        (!('decisionNote' in data) || (data.decisionNote is string && data.decisionNote.size() <= 500)) &&
+        data.executed is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEvaluationRun(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.datasetName is string && data.datasetName.size() >= 1 && data.datasetName.size() <= 120 &&
+        data.totalCases is int && data.totalCases >= 1 &&
+        data.passedCases is int && data.passedCases >= 0 && data.passedCases <= data.totalCases &&
+        (!('agentSelectionAccuracy' in data) || (data.agentSelectionAccuracy is number && data.agentSelectionAccuracy >= 0 && data.agentSelectionAccuracy <= 1)) &&
+        (!('retrievalPrecision' in data) || (data.retrievalPrecision is number && data.retrievalPrecision >= 0 && data.retrievalPrecision <= 1)) &&
+        (!('retrievalRecall' in data) || (data.retrievalRecall is number && data.retrievalRecall >= 0 && data.retrievalRecall <= 1)) &&
+        (!('faithfulnessScore' in data) || (data.faithfulnessScore is number && data.faithfulnessScore >= 0 && data.faithfulnessScore <= 1)) &&
+        (!('citationCorrectness' in data) || (data.citationCorrectness is number && data.citationCorrectness >= 0 && data.citationCorrectness <= 1)) &&
+        (!('avgLatencyMs' in data) || (data.avgLatencyMs is int && data.avgLatencyMs >= 0)) &&
+        (!('totalTokens' in data) || (data.totalTokens is int && data.totalTokens >= 0)) &&
+        (!('summaryNotes' in data) || (data.summaryNotes is string && data.summaryNotes.size() <= 3000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidUserSettings(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.preferredModel is string && data.preferredModel.size() >= 1 && data.preferredModel.size() <= 80 &&
+        data.chunkSize is int && data.chunkSize >= 100 && data.chunkSize <= 2000 &&
+        data.chunkOverlap is int && data.chunkOverlap >= 0 && data.chunkOverlap <= 500 &&
+        data.requireApprovalForEmail is bool &&
+        data.allowWebResearch is bool &&
+        (!('customInstructions' in data) || (data.customInstructions is string && data.customInstructions.size() <= 2000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow write: if false;
+
+      match /workflows/{workflowId} {
+        allow get: if isOwner(userId) && isValidId(workflowId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(workflowId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'prompt', 'taskCategory', 'status', 'activeNode', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'prompt', 'taskCategory', 'status', 'activeNode',
+                           'selectedAgents', 'completedNodes', 'failedNodes', 'planSummary',
+                           'executiveReport', 'citations', 'chartJson', 'errorMessage',
+                           'tokenCount', 'estimatedCostUsd', 'durationMs', 'qaVerified',
+                           'qaScore', 'retryCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidWorkflow(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(workflowId) &&
+                         isValidWorkflow(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status != 'COMPLETED' &&
+                         existing().status != 'CANCELLED' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'taskCategory', 'status', 'activeNode',
+                           'selectedAgents', 'completedNodes', 'failedNodes', 'planSummary',
+                           'executiveReport', 'citations', 'chartJson', 'errorMessage',
+                           'tokenCount', 'estimatedCostUsd', 'durationMs', 'qaVerified',
+                           'qaScore', 'retryCount', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(workflowId);
+      }
+
+      match /agentLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll(['userId', 'workflowId', 'agentId', 'agentName', 'nodeName', 'status', 'summary', 'createdAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'workflowId', 'agentId', 'agentName', 'nodeName',
+                           'status', 'summary', 'toolsUsed', 'citations', 'latencyMs', 'tokensUsed', 'createdAt'
+                         ]) &&
+                         isValidAgentLog(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /documents/{documentId} {
+        allow get: if isOwner(userId) && isValidId(documentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(documentId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'fileType', 'department', 'accessLevel', 'contentHash', 'contentText', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'fileType', 'department', 'accessLevel',
+                           'contentHash', 'contentText', 'keywords', 'chunkCount',
+                           'status', 'sizeBytes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidKnowledgeDocument(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(documentId) &&
+                         isValidKnowledgeDocument(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'department', 'accessLevel', 'keywords', 'chunkCount', 'status', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(documentId);
+      }
+
+      match /approvals/{approvalId} {
+        allow get: if isOwner(userId) && isValidId(approvalId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(approvalId) &&
+                         incoming().keys().hasAll(['userId', 'workflowId', 'toolName', 'requestingAgent', 'actionTitle', 'actionDetails', 'riskLevel', 'status', 'idempotencyKey', 'executed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'workflowId', 'toolName', 'requestingAgent', 'actionTitle',
+                           'actionDetails', 'targetRecipient', 'riskLevel', 'status',
+                           'idempotencyKey', 'executionResult', 'decisionNote', 'executed',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().status == 'PENDING' &&
+                         incoming().executed == false &&
+                         isValidApprovalRequest(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(approvalId) &&
+                         isValidApprovalRequest(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().workflowId == existing().workflowId &&
+                         incoming().idempotencyKey == existing().idempotencyKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status == 'PENDING' &&
+                         incoming().status in ['APPROVED', 'REJECTED'] &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'executionResult', 'decisionNote', 'executed', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(approvalId);
+      }
+
+      match /evaluations/{evalId} {
+        allow get: if isOwner(userId) && isValidId(evalId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(evalId) &&
+                         incoming().keys().hasAll(['userId', 'datasetName', 'totalCases', 'passedCases', 'createdAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'datasetName', 'totalCases', 'passedCases',
+                           'agentSelectionAccuracy', 'retrievalPrecision', 'retrievalRecall',
+                           'faithfulnessScore', 'citationCorrectness', 'avgLatencyMs',
+                           'totalTokens', 'summaryNotes', 'createdAt'
+                         ]) &&
+                         isValidEvaluationRun(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(evalId);
+      }
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         incoming().keys().hasAll(['userId', 'preferredModel', 'chunkSize', 'chunkOverlap', 'requireApprovalForEmail', 'allowWebResearch', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'preferredModel', 'chunkSize', 'chunkOverlap',
+                           'requireApprovalForEmail', 'allowWebResearch', 'customInstructions',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidUserSettings(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         isValidUserSettings(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'preferredModel', 'chunkSize', 'chunkOverlap',
+                           'requireApprovalForEmail', 'allowWebResearch', 'customInstructions',
+                           'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(settingId);
+      }
+    }
+  }
+}

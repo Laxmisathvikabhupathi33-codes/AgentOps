@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-agentops-a2dfcc6f-c4f9-4b7b-b52b-18544f2a95c0</string>
+    <string name="recaptcha_site_key" translatable="false">6LdT9EouAAAAAFRNL0EiQ1lUFhiqn5XaN0NZyiJA</string>
+</resources>
